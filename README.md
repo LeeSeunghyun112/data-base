@@ -6,6 +6,7 @@
 
 ## 학습 기록 바로가기
 
+- [12.03 (정렬 기본·중앙값·퀵 정렬)](#note-12-03)
 - [11.26 (재귀 호출)](#note-11-26)
 - [11.19 (그래프·DFS·최소 비용 신장 트리)](#note-11-19)
 - [11.12 (큐의 응용·이진 트리·이진 탐색 트리)](#note-11-12)
@@ -18,6 +19,147 @@
 - [09.17 (3주차)](#note-09-17)
 - [09.10 (2주차)](#note-09-10)
 - [09.03 (1주차 정리)](#note-09-03)
+
+---
+
+<a id="note-12-03"></a>
+
+## 12.03 | 수업 기록 — 정렬 기본과 퀵 정렬
+
+| 주제 | 핵심 동작 |
+|---|---|
+| 선택 정렬 | 남은 값 중 최솟값을 골라 다음 자리에 놓는다. |
+| 삽입 정렬 | 이미 정렬된 구간에서 새 값이 들어갈 자리를 찾는다. |
+| 중앙값 | 값을 정렬한 뒤 가운데 위치를 확인한다. |
+| 퀵 정렬 | 피벗을 기준으로 데이터를 나누고 각 구간을 다시 정렬한다. |
+
+### 01 | 정렬의 기본
+
+정렬은 기준을 정해 데이터를 일정한 순서로 배치하는 작업이다. 출석부를 학번순이나 이름순으로 배치하는 것이 한 예다.
+
+- **오름차순**은 작은 값부터 큰 값 순서로 배치한다.
+- **내림차순**은 큰 값부터 작은 값 순서로 배치한다.
+
+### 02 | 선택 정렬
+
+`findMinIdx()`는 남은 리스트에서 최솟값의 인덱스를 찾는다. 그 값을 `after`에 넣고 `before`에서 삭제한다. 같은 작업을 반복하면 `after`는 오름차순으로 정렬되고 `before`는 빈 리스트가 된다.
+
+```python
+def findMinIdx(ary):
+    minIdx = 0
+    for i in range(1, len(ary)):
+        if ary[i] < ary[minIdx]:
+            minIdx = i
+    return minIdx
+
+
+before = [188, 162, 168, 120, 50, 150, 177, 105]
+after = []
+
+for _ in range(len(before)):
+    minPos = findMinIdx(before)
+    after.append(before[minPos])
+    del before[minPos]
+
+print(after)
+```
+
+```text
+[50, 105, 120, 150, 162, 168, 177, 188]
+```
+
+### 03 | 삽입 위치 찾기 (Code11-04.py)
+
+오름차순으로 정렬된 리스트를 왼쪽부터 보면서 새 값보다 큰 첫 원소를 찾는다. 그 원소 앞에 삽입하면 순서가 유지된다. 더 큰 값이 없으면 `len(ary)`를 반환해 맨 뒤에 넣는다. 같은 값은 `>` 조건에 걸리지 않으므로 새 값이 기존의 같은 값들 뒤에 들어간다.
+
+```python
+def findInsertIdx(ary, data):
+    findIdx = -1
+    for i in range(len(ary)):
+        if ary[i] > data:
+            findIdx = i
+            break
+
+    if findIdx == -1:
+        return len(ary)
+    return findIdx
+```
+
+| 삽입 전 | 실행 | 삽입 후 |
+|---|---|---|
+| `[]` | `testAry.insert(0, 55)` | `[55]` |
+| `[33, 77, 88]` | `testAry.insert(1, 55)` | `[33, 55, 77, 88]` |
+| `[33, 55, 77, 88]` | `testAry.insert(4, 100)` | `[33, 55, 77, 88, 100]` |
+
+### 04 | 삽입 정렬 구현 (Code11-05.py, Code11-06.py)
+
+**Code11-05.py**는 `before`에서 데이터를 하나씩 읽고, 위에서 정의한 `findInsertIdx()`로 `after`에 들어갈 위치를 구한다. 매번 `insert()`를 호출한 뒤에도 `after`는 오름차순을 유지한다.
+
+```python
+before = [188, 162, 168, 120, 50, 150, 177, 105]
+after = []
+
+for data in before:
+    insPos = findInsertIdx(after, data)
+    after.insert(insPos, data)
+
+print(after)
+```
+
+**Code11-06.py**는 리스트 하나에서 정렬한다. 처음에는 첫 원소 하나를 정렬된 구간으로 본다. 그다음 `end` 위치의 원소를 정렬 구간에 포함시키고, `cur`을 왼쪽으로 이동하면서 인접한 두 원소의 순서가 뒤집혀 있을 때 교환한다. 바깥 반복이 한 번 끝날 때마다 인덱스 `0`부터 `end`까지 정렬된다.
+
+```python
+def insertionSort(ary):
+    n = len(ary)
+    for end in range(1, n):
+        for cur in range(end, 0, -1):
+            if ary[cur - 1] > ary[cur]:
+                ary[cur - 1], ary[cur] = ary[cur], ary[cur - 1]
+    return ary
+
+
+dataAry = [188, 162, 168, 120, 50, 150, 177, 105]
+print(insertionSort(dataAry))
+```
+
+리스트가 이미 정렬되어 있어도 강의의 Code11-06.py는 안쪽 반복을 끝까지 실행한다. 원소가 `n`개이면 비교 횟수는 `1 + 2 + … + (n - 1) = n(n - 1) / 2`다. 이 구현과 기본 선택 정렬의 시간 복잡도는 `O(n²)`이다.
+
+### 05 | 1차원 배열의 중앙값 (Code11-07.py)
+
+평균은 전체 값을 더한 뒤 개수로 나눈다. 예제에서는 `80000` 때문에 평균이 `8008.1`이지만 정렬한 데이터의 가운데 두 값은 `9`와 `10`이다.
+
+강의 코드의 선택 정렬은 남은 구간에서 최솟값의 인덱스를 찾아 현재 인덱스의 값과 교환한다. 정렬 후 `moneyAry[len(moneyAry) // 2]`를 출력한다.
+
+```python
+def selectionSort(ary):
+    for i in range(len(ary) - 1):
+        minIdx = i
+        for k in range(i + 1, len(ary)):
+            if ary[minIdx] > ary[k]:
+                minIdx = k
+        ary[i], ary[minIdx] = ary[minIdx], ary[i]
+    return ary
+
+
+moneyAry = [7, 5, 11, 6, 9, 80000, 10, 6, 15, 12]
+selectionSort(moneyAry)
+print(moneyAry)
+print(moneyAry[len(moneyAry) // 2])
+```
+
+| 항목 | 결과 |
+|---|---|
+| 선택 정렬 결과 | `[5, 6, 6, 7, 9, 10, 11, 12, 15, 80000]` |
+| 강의 코드의 출력 | `10` (인덱스 `5`의 값) |
+| 통계에서의 중앙값 | `(9 + 10) / 2 = 9.5` |
+
+원소가 홀수 개이면 인덱스 `n // 2`가 가운데다. 짝수 개이면 인덱스 `n // 2 - 1`과 `n // 2`의 두 값을 평균 낸다.
+
+### 06 | 퀵 정렬의 원리
+
+퀵 정렬은 기준값인 **피벗(pivot)**을 하나 골라, 피벗보다 작은 값과 큰 값을 서로 다른 구간으로 나눈다. 같은 방법을 각 구간에 재귀적으로 적용한다. 구간에 원소가 한 개 이하이면 정렬을 마친다.
+
+강의의 키 순서 예제에서는 가운데에 있는 사람을 기준으로 잡는다. 키가 더 작은 그룹과 더 큰 그룹을 분리한 다음 각 그룹을 같은 방법으로 정렬한다.
 
 ---
 
